@@ -84,18 +84,121 @@ To access data from response load use getters of corresponding data model:
   // get order book (market depth)
   var depth = await http.getOrderBook('BNB_BUSD-BD1');
 
-  // get candlestics (k-lines)
+  // get candlestics (k-lines) for BEP2 token
   var candlestics = await http.getCandlestickBars(symbol: 'BNB_BUSD-BD1');
 
-  // get candlestics (k-lines) for mini BEP8 tokens
+  // get candlestics (k-lines) for mini BEP8 token
   var candlestics_mini = await http.getCandlestickBarsMini(symbol: 'BHC-3E8M_BUSD-BD1');
+  
+  // get tickers 24h for all BEP2 tokens
+  var tickers_mini = await http.getTickerStats24hr();
+
+  // get tickers 24h for some BEP2 token
+  var tickerBCH = await http.getTickerStats24hr(symbol:'BNB_BUSD-BD1');
 
   // get tickers 24h for all mini BEP8 tokens
   var tickers_mini = await http.getMiniTickerStats24hr();
 
   // get tickers 24h for some mini BEP8 token
   var tickerBCH = await http.getMiniTickerStats24hr(symbol:'BHC-3E8M_BUSD-BD1');
-
-  // 
-
 ```
+### Creating and broadcasting messages
+To creating and sending messages you need:
+```dart
+var env = BinanceEnvironment.getTestnetEnv();
+var wallet = Wallet(privateKey, env); // or other way: mnemonic / WIF / keystore
+var httpClient = HttpApiClient(env: env);
+```
+**All prices and amounts in messages require `Decimal` object represenstation of real numbers to keep accurate.**
+
+There are two ways to broadcast messages: **synchronous** and **asyncronous**.
+
+In the case of the **synchronous** broadcast, you will receive a response **only after** the transaction is confirmed by the Binance Chain. This is convenient if you immediately need to make sure that the transaction has been confirmed.
+
+In the case of the **asynchronous** broadcast, you will receive a response with txHash immediately, but you won't know if the transaction is confirmed by the blockchain. The success of the transaction can be checked by receiving the transaction using the httpClient.getTransaction('<txHahs>') method. If information about the transaction is returned, transaction was successful. If an error is returned, then the transaction was not formed correctly or it is not yet in the Transaction API.
+
+Now let's send some messages.
+* **New Order Message**
+```dart
+  var newOrder = NewOrderMsg(
+    symbol: 'BNB_BUSD-BD1',                         //market pair
+    order_type: OrderType.LIMIT(),                  //order type. now only Limit order allowed
+    side: OrderSide.BUY(),                          //order side: buy or sell
+    time_in_force: TimeInForce.GOOD_TILL_EXPIRE(),  //time in force
+    quantity: Decimal.parse('2.2734'),             
+    price: Decimal.parse('0.73'),
+    wallet: wallet
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(newOrder, sync:true); // returns `APIResponse<List<Transaction>>`
+  print(broadcastResponse.ok);
+  print(broadcastResponse.load.first.hash); // prints transaction hash if success or null if error
+```
+
+* **Cancel Order Message**
+```dart
+  var cancelOrder = CancelOrderMsg(
+    symbol:'BNB_BUSD-BD1',
+    order_id: '<order ID>',           
+    wallet: wallet 
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(cancelOrder, sync:true);
+  print(broadcastResponse.ok);
+```
+
+* **Transfer Message**
+```dart
+  var transfer = TransferMsg(
+    amount: Decimal.parse('2.622'), 
+    symbol: 'BNB',
+    to_address: '<target address>', 
+    memo: 'Description (memo)', 
+    wallet: wallet
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(transfer, sync:true);
+  print(broadcastResponse.ok);
+```
+
+* **Freeze Message**
+```dart
+  var freeze = FreezeMsg(
+    symbol: 'BNB',
+    amount: Decimal.parse('1.561'),
+    wallet: wallet
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(freeze, sync:true);
+  print(broadcastResponse.ok);
+```
+
+* **UnFreeze Message**
+```dart
+  var freeze = UnFreezeMsg(
+    symbol: 'BNB',
+    amount: Decimal.parse('1.561'),
+    wallet: wallet
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(freeze, sync:true);
+  print(broadcastResponse.ok);
+```
+
+* **UnFreeze Message**
+```dart
+  var unfreeze = UnFreezeMsg(
+    symbol: 'BNB',
+    amount: Decimal.parse('1.561'),
+    wallet: wallet
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(freeze, sync:true);
+  print(broadcastResponse.ok);
+```
+
+* **Vote Message**
+```dart
+  var vote = VoteMsg(
+    627,
+    VoteOption.YES(),
+    wallet
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(vote, sync:true);
+  print(broadcastResponse.ok);
+```
+
