@@ -117,6 +117,9 @@ In the case of the **synchronous** broadcast, you will receive a response **only
 
 In the case of the **asynchronous** broadcast, you will receive a response with txHash immediately, but you won't know if the transaction is confirmed by the blockchain. The success of the transaction can be checked by receiving the transaction using the httpClient.getTransaction('<txHahs>') method. If information about the transaction is returned, transaction was successful. If an error is returned, then the transaction was not formed correctly or it is not yet in the Transaction API.
 
+A fee will be charged for all transactions by the blockchain.
+You can get the current trading fees settings using `httpClient.getFees()` method or visit [Binance Chain docs Fees info](https://docs.binance.org/trading-spec.html#fees)
+
 Now let's send some messages.
 * **New Order Message**
 ```dart
@@ -155,6 +158,39 @@ Now let's send some messages.
     wallet: wallet
   );
   var broadcastResponse = await httpClient.broadcastMsg(transfer, sync:true);
+  print(broadcastResponse.ok);
+```
+
+* **Multisend (Multitransfer)**
+To send different tokens and different amounts to different addresses:
+```dart
+  var multiTransfer = MultiTransferMsg(
+    transfers: [
+      //           address                                   symbol         price 
+      Transfer('bnb1h5ch0utdjfgq700qgummmhyjrdf3dwgfvx76zq', 'BNB', Decimal.parse('0.01')),
+      Transfer('bnb1h5ch0utdjfgq700qgummmhyjrdf3dwgfvx76zq', 'TBC-3A7', Decimal.parse('0.02')),
+      Transfer('bnb1s76hyee7xvxksxlkc4whsmc3gxuqhrqvd3y0zm', 'TBC-3A7', Decimal.parse('0.03')),
+    ],
+    memo: 'Description (memo)',
+    wallet: wallet,
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(miltiTransfer, sync:true);
+  print(broadcastResponse.ok);
+```
+If you need to send one token with same amounts to different addresses, you may use simplified named constructor:
+
+```dart
+  var multiTransfer = MultiTransferMsg.oneTokenSameAmount(
+    symbol: 'BNB',
+    amount: Decimal.parse('0.1'),
+    to_addresses: [
+      'bnb1h5ch0utdjfgq700qgummmhyjrdf3dwgfvx76zq',
+      'bnb1s76hyee7xvxksxlkc4whsmc3gxuqhrqvd3y0zm'
+    ],
+    memo: 'Description (memo)',
+    wallet: wallet,
+  );
+  var broadcastResponse = await httpClient.broadcastMsg(miltiTransfer, sync:true);
   print(broadcastResponse.ok);
 ```
 
