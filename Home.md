@@ -17,7 +17,6 @@ Welcome to the binance_chain_dart wiki!
 ```
 * From private key:
 ```dart
-  import 'package:bip39/bip39.dart' as bip39;
   import 'package:binance_chain/binance_chain.dart';
   ....
   var privateKey = '<private key in HEX>';
